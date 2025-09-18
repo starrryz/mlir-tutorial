@@ -23,16 +23,27 @@ include_directories(${MLIR_INCLUDE_DIRS})
 include_directories(${PROJECT_SOURCE_DIR})
 include_directories(${PROJECT_SOURCE_DIR}/externals/llvm-project)
 include_directories(${PROJECT_BINARY_DIR})
+include_directories(/compiler/test/llvm-project)
 
-message(STATUS "Fetching or-tools...")
-include(FetchContent)
-FetchContent_Declare(
-  or-tools
-  GIT_REPOSITORY https://github.com/google/or-tools.git
-  GIT_TAG        v9.11
+# 优先用 /opt 里的 OR-Tools
+set(_ORTOOLS_OPT_HINTS
+  /opt/or-tools_x86_64_Ubuntu-22.04_cpp_v9.14.6206/lib/cmake/ortools
 )
-FetchContent_MakeAvailable(or-tools)
-message(STATUS "Done fetching or-tools")
+find_package(ortools CONFIG QUIET PATHS ${_ORTOOLS_OPT_HINTS} NO_DEFAULT_PATH)
+
+if(ortools_FOUND)
+  message(STATUS "Using OR-Tools from /opt: ${ortools_DIR}")
+else()
+  message(STATUS "OR-Tools not in /opt, fetching v9.11 ...")
+  include(FetchContent)
+  FetchContent_Declare(
+    or-tools
+    GIT_REPOSITORY https://github.com/google/or-tools.git
+    GIT_TAG        v9.11
+  )
+  FetchContent_MakeAvailable(or-tools)
+endif()
+
 
 add_subdirectory(tests)
 add_subdirectory(tools)
